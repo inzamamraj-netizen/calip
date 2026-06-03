@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    name: Build & Verify
+    runs-on: macos-14
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Select Xcode Version
+        run: sudo xcode-select -s /Applications/Xcode_16.app
+
+      - name: Verify Xcode Version
+        run: xcodebuild -version
+
+      - name: Build Application
+        run: |
+          scripts/build_and_run.sh --no-launch --no-signing-setup
+        env:
+          CALIP_SKIP_SIGNING_SETUP: "1"
