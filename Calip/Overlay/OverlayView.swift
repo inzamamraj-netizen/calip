@@ -35,7 +35,7 @@ struct OverlayView: View {
 
             // Magnifier HUD — a small floating glass that follows the cursor.
             if state.selectedTool == .magnifier {
-                MagnifierHUD(tool: ToolRegistry.shared.magnifier)
+                MagnifierHUD(tool: ToolRegistry.shared.magnifier, hostScreen: hostScreen)
             }
         }
         .background(WindowAccessor())

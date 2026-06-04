@@ -16,7 +16,7 @@ SVG / JSON / CSV.
 
 ## Requirements
 
-- macOS 14 (Sonoma) or later
+- macOS 15 (Sequoia) or later
 - Xcode 26+
 - [XcodeGen](https://github.com/yonki/XcodeGen) (`brew install xcodegen`)
 
@@ -97,13 +97,14 @@ ruler/
 ├── Calip/
 │   ├── App/                            @main, AppDelegate, Info.plist, entitlements
 │   ├── Overlay/                        NSPanel, SwiftUI overlay, state, coordinate space
-│   ├── Tools/                          Tool protocol + 6 concrete tools + registry
+│   │   └── RenderLayers/               ToolsCanvas, MagnifierHUD, CursorCrosshair, EdgeRulers
+│   ├── Tools/                          Tool protocol + 10 concrete tools + registry + controller
 │   ├── Geometry/                       Measurement, Formulas
-│   ├── UI/                             Settings, command palette, palette, inspector,
-│   │                                   theme, glass style, app commands
+│   ├── UI/                             Settings (split per-tab), command palette, palette,
+│   │                                   inspector, theme, glass style, app commands
 │   ├── Capture/                        ScreenCaptureKit wrapper + color sampler
-│   ├── Detection/                      Accessibility + Vision + Snap engines
-│   ├── Permissions/                    PermissionManager + onboarding view
+│   ├── Detection/                      Accessibility + Vision + Snap engines + MouseCapture
+│   ├── Permissions/                    PermissionManager + onboarding view/window
 │   ├── History/                        HistoryStore with undo/redo
 │   ├── Hotkeys/                        HotkeyEngine (local + global monitors)
 │   ├── Export/                         PNG / PDF / SVG / JSON / CSV exporters

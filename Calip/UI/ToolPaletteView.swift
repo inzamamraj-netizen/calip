@@ -11,14 +11,12 @@ struct ToolPaletteView: View {
                 }
             }
             Divider().frame(height: 18)
-            Button(action: { state.snapEnabled.toggle() }) {
-                Image(systemName: state.snapEnabled ? "magnet.fill" : "magnet")
-                    .imageScale(.medium)
-                    .foregroundStyle(state.snapEnabled ? Color.accentColor : Color.secondary)
-                    .frame(width: 26, height: 26)
+            Button(state.snapEnabled ? "Snap to edges: ON" : "Snap to edges: OFF",
+                   systemImage: state.snapEnabled ? "magnet.fill" : "magnet") {
+                state.snapEnabled.toggle()
             }
+            .labelStyle(.iconOnly)
             .buttonStyle(.plain)
-            .help(state.snapEnabled ? "Snap to edges: ON" : "Snap to edges: OFF")
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)

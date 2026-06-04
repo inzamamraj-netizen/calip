@@ -5,7 +5,7 @@ First off, thank you for considering contributing to Calip! This document provid
 ## Prerequisites
 
 To build and run Calip locally, you will need:
-- A Mac running **macOS 14 (Sonoma)** or later.
+- A Mac running **macOS 15 (Sequoia)** or later.
 - **Xcode 26** or later.
 - **XcodeGen** to manage the Xcode project:
   ```bash

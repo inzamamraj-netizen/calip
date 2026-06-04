@@ -2,7 +2,7 @@ name: Calip
 options:
   bundleIdPrefix: com.calip
   deploymentTarget:
-    macOS: "14.0"
+    macOS: "15.0"
   createIntermediateGroups: true
   developmentLanguage: en
   defaultConfig: Debug
@@ -21,7 +21,7 @@ settings:
     # "Library not loaded: @rpath/Calip.debug.dylib". Disabling it
     # makes the Debug executable self-contained.
     ENABLE_DEBUG_DYLIB: NO
-    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
     ENABLE_HARDENED_RUNTIME: YES
     CODE_SIGN_STYLE: Manual
     CODE_SIGN_IDENTITY: "-"
@@ -42,7 +42,7 @@ targets:
   Calip:
     type: application
     platform: macOS
-    deploymentTarget: "14.0"
+    deploymentTarget: "15.0"
     sources:
       - path: Calip
         excludes:

@@ -123,7 +123,7 @@ final class PermissionManager {
         pollTask?.cancel()
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                try? await Task.sleep(for: .seconds(1.5))
                 guard let self else { return }
                 await MainActor.run { self.refresh() }
             }

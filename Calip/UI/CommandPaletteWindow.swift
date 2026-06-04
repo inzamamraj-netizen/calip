@@ -25,7 +25,7 @@ struct CommandPaletteView: View {
 
     private var filtered: [PaletteAction] {
         guard !query.isEmpty else { return actions }
-        return actions.filter { $0.title.localizedCaseInsensitiveContains(query) }
+        return actions.filter { $0.title.localizedStandardContains(query) }
     }
 
     var body: some View {

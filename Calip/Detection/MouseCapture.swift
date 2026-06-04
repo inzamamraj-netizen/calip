@@ -109,17 +109,16 @@ final class MouseCapture {
             return Unmanaged.passUnretained(event)
         }
 
-        // Esc clears EVERYTHING on screen and exits measure mode, regardless
-        // of where it was pressed: the active tool's live geometry is reset,
-        // all committed measurements are removed, and measure mode (with its
-        // crosshair / edge rulers) is switched off — so the screen shows
-        // nothing. The key event is still passed through so the frontmost app
-        // can also handle it (e.g. cancel a drag).
+        // Esc clears everything DRAWN on the screen — all committed
+        // measurements are removed and the active tool's live geometry
+        // is reset — but measure mode stays on so the user can keep
+        // measuring without having to re-toggle. The key event is still
+        // passed through so the frontmost app can also handle it
+        // (e.g. cancel a drag).
         if type == .keyDown {
             let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
             if keyCode == 53 {  // kVK_Escape
                 MainActor.assumeIsolated {
-                    OverlayState.shared.isMeasureMode = false
                     OverlayState.shared.measurements.removeAll()
                     ToolControllerForState.shared.controller.current?.reset()
                 }

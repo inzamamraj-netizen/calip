@@ -39,7 +39,7 @@ struct InspectorPanelView: View {
                     .font(.title3.weight(.semibold))
                     .lineLimit(1)
             }
-            ForEach(r.fields, id: \.label) { f in
+            ForEach(Array(r.fields.enumerated()), id: \.offset) { _, f in
                 HStack {
                     Text(f.label)
                         .foregroundStyle(.secondary)

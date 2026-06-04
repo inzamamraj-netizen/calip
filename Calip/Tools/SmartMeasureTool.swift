@@ -41,6 +41,24 @@ final class SmartMeasureTool: Tool {
     private var lastGaps: [Gap] = []
     private var lastLabel: String?
 
+    /// Manual region selection. When the user presses and drags, they draw a
+    /// rectangle (in global Cocoa points) to constrain detection to an area —
+    /// helping the tool lock onto an object/region that hover alone can't
+    /// resolve. `regionStart`/`regionCurrent` track the live drag; the gesture
+    /// only counts as a region selection once it exceeds `regionThreshold`, so
+    /// a plain click still commits the hovered element.
+    private var regionStart: CGPoint?
+    private var regionCurrent: CGPoint?
+    private var isSelectingRegion = false
+    private let regionThreshold: CGFloat = 4
+
+    /// The rectangle described by the in-flight drag, in global Cocoa points.
+    private var selectionRect: CGRect? {
+        guard let a = regionStart, let b = regionCurrent else { return nil }
+        return CGRect(x: min(a.x, b.x), y: min(a.y, b.y),
+                      width: abs(b.x - a.x), height: abs(b.y - a.y))
+    }
+
     struct Gap: Sendable {
         let from: CGPoint
         let to: CGPoint
@@ -48,6 +66,11 @@ final class SmartMeasureTool: Tool {
     }
 
     var livePoints: [CGPoint] {
+        // While drawing a region, show the rectangle the user is dragging
+        // instead of the hover box.
+        if isSelectingRegion, let r = selectionRect {
+            return [CGPoint(x: r.minX, y: r.minY), CGPoint(x: r.maxX, y: r.maxY)]
+        }
         recompute()
         guard let box = lastBox else { return [] }
         var pts: [CGPoint] = [
@@ -61,9 +84,18 @@ final class SmartMeasureTool: Tool {
     var snapGuides: [(rect: CGRect, kind: SnapEngine.SnapKind)] { [] }
 
     var liveReadout: ToolReadout {
+        if isSelectingRegion, let r = selectionRect {
+            return ToolReadout(
+                summary: String(format: "%.0f × %.0f pt", r.width, r.height),
+                fields: [
+                    ("Region", String(format: "%.0f × %.0f pt", r.width, r.height)),
+                    ("Hint", "Release to measure")
+                ]
+            )
+        }
         recompute()
         guard let box = lastBox else {
-            return ToolReadout(summary: "Hover any element")
+            return ToolReadout(summary: "Hover an element, or drag to select a region")
         }
         var fields: [(String, String)] = [
             ("Size", String(format: "%.0f × %.0f pt", box.width, box.height))
@@ -97,16 +129,58 @@ final class SmartMeasureTool: Tool {
 
     func reset() {
         lastBox = nil; lastGaps = []; lastLabel = nil
+        regionStart = nil; regionCurrent = nil; isSelectingRegion = false
         state = ToolState()
     }
 
     func mouseDown(at point: CGPoint, modifiers: NSEvent.ModifierFlags) {
-        recompute()
+        // Begin a potential region drag. We commit on mouseUp: a plain click
+        // commits the hovered element, a drag commits the selected region.
+        regionStart = OverlayState.shared.cursorGlobal
+        regionCurrent = regionStart
+        isSelectingRegion = false
+    }
+
+    func mouseDragged(to point: CGPoint, modifiers: NSEvent.ModifierFlags) {
+        guard let start = regionStart else { return }
+        let g = OverlayState.shared.cursorGlobal
+        regionCurrent = g
+        if hypot(g.x - start.x, g.y - start.y) > regionThreshold {
+            isSelectingRegion = true
+        }
+    }
+
+    func mouseUp(at point: CGPoint, modifiers: NSEvent.ModifierFlags) {
+        let global = OverlayState.shared.cursorGlobal
+        defer { regionStart = nil; regionCurrent = nil; isSelectingRegion = false }
+
+        if isSelectingRegion, let r = selectionRect, r.width > 6, r.height > 6 {
+            // The user drew a region: snap to the best-matching detected object
+            // inside it, or fall back to the drawn rectangle itself.
+            let resolved = bestContentMatch(in: r, around: global)
+            let box = resolved?.frame ?? r
+            lastBox = box
+            lastLabel = resolved?.label ?? "Region"
+            lastGaps = computeGaps(for: box, excludingID: resolved?.id, around: global)
+        } else {
+            // Plain click: commit whatever is under the cursor.
+            recompute()
+        }
+        commitCurrent()
+    }
+
+    func mouseMoved(to point: CGPoint) {}
+
+    func keyDown(_ key: KeyStroke) {
+        if case .escape = key.key { reset() }
+    }
+
+    /// Commits `lastBox` + its gap segments to history, using the packed
+    /// `livePoints` layout so an export carries the full geometry.
+    private func commitCurrent() {
         guard let box = lastBox else { return }
         var label = String(format: "Element %.0f × %.0f pt", box.width, box.height)
         if let l = lastLabel { label = "\(l) — \(label)" }
-        // Commit the box corners + each gap segment so an export carries
-        // the full geometry the user saw.
         var pts: [CGPoint] = [
             CGPoint(x: box.minX, y: box.minY),
             CGPoint(x: box.maxX, y: box.maxY)
@@ -118,12 +192,45 @@ final class SmartMeasureTool: Tool {
         OverlayState.shared.measurements.append(m)
     }
 
-    func mouseDragged(to point: CGPoint, modifiers: NSEvent.ModifierFlags) {}
-    func mouseUp(at point: CGPoint, modifiers: NSEvent.ModifierFlags) {}
-    func mouseMoved(to point: CGPoint) {}
+    /// Finds the detected element (Accessibility or Vision) that best fills the
+    /// user-drawn `region`, scored by intersection-over-union. Returns nil when
+    /// nothing overlaps the region well enough, so the caller falls back to the
+    /// drawn rectangle.
+    private func bestContentMatch(in region: CGRect, around global: CGPoint) -> Resolved? {
+        guard let screen = CoordinateSpace.screen(at: global) else { return nil }
+        let regionArea = region.width * region.height
+        guard regionArea > 0 else { return nil }
 
-    func keyDown(_ key: KeyStroke) {
-        if case .escape = key.key { reset() }
+        var best: (score: CGFloat, resolved: Resolved)?
+        func consider(_ frame: CGRect, label: String?, id: String?) {
+            guard frame.width > 4, frame.height > 4 else { return }
+            let inter = region.intersection(frame)
+            guard !inter.isNull else { return }
+            let interArea = inter.width * inter.height
+            let union = regionArea + frame.width * frame.height - interArea
+            guard union > 0 else { return }
+            let iou = interArea / union
+            if best == nil || iou > best!.score {
+                best = (iou, Resolved(frame: frame, label: label, id: id))
+            }
+        }
+
+        // Accessibility elements near the region.
+        let reach = max(region.width, region.height) + 200
+        for el in AccessibilityEngine.shared.nearestElements(
+            to: CGPoint(x: region.midX, y: region.midY), count: 60, maxDistance: reach) {
+            let info = el.info
+            let label = (info.title ?? info.label ?? info.identifier ?? info.role).map(strippingAX)
+            consider(info.frame, label: label, id: info.id)
+        }
+        // Vision-detected rectangles (catches custom-drawn / web / image content).
+        for obs in VisionEngine.shared.detected {
+            consider(VisionEngine.shared.globalRect(for: obs, on: screen), label: "Detected element", id: nil)
+        }
+
+        // Require a reasonable overlap so we don't snap to something unrelated.
+        if let b = best, b.score >= 0.35 { return b.resolved }
+        return nil
     }
 
     // MARK: - Live computation

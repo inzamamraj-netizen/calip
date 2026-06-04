@@ -59,7 +59,7 @@ final class MagnifierTool: Tool {
     ///  • Color is sampled at the **global** cursor point. The old path sampled
     ///    at screen-LOCAL coordinates, which is why the swatch was wrong/black;
     ///    it also now fills `rgba`, not just `colorHex`.
-    private func refreshFromCursor() {
+    func refreshFromCursor() {
         let global = OverlayState.shared.cursorGlobal
         guard let screen = CoordinateSpace.screen(at: global) else { return }
         current = CoordinateSpace.local(in: screen, from: global)

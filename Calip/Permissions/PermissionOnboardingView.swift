@@ -37,7 +37,7 @@ struct PermissionOnboardingView: View {
     }
 
     private var grantedRequired: Int {
-        [manager.screenRecording, manager.accessibility].filter { $0 == .granted }.count
+        [manager.screenRecording, manager.accessibility].count(where: { $0 == .granted })
     }
 
     var body: some View {

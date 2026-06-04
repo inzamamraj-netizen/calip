@@ -6,7 +6,7 @@
 set -euo pipefail
 
 APP="${1:-build/Build/Products/Release/Calip.app}"
-PROFILE="${2:-precision-measure-pro-notarize}"
+PROFILE="${2:-calip-notarize}"
 
 if [ ! -d "$APP" ]; then
   echo "App not found at $APP" >&2

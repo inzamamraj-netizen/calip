@@ -25,4 +25,5 @@ Package.resolved
 
 # Generated artifacts
 graphify-out/
+.graphify_*
 

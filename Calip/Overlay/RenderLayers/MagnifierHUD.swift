@@ -6,39 +6,55 @@ import AppKit
 struct MagnifierHUD: View {
     @Bindable var tool: MagnifierTool
     @Environment(OverlayState.self) private var state
+    /// The screen this HUD's panel hosts. Used to render the loupe only on
+    /// the screen the cursor is actually on (multi-monitor correctness).
+    var hostScreen: NSScreen? = nil
 
     private let loupeSize: CGFloat = 220
 
     var body: some View {
-        if let pt = tool.livePoints.first {
-            GeometryReader { proxy in
-                // Tool points are screen-local Y-up (origin at bottom-left
-                // of the host screen); SwiftUI `.position` is Y-down inside
-                // the panel. Flip Y around the panel height so the HUD
-                // tracks the cursor at its real on-screen position.
-                let h = proxy.size.height
-                // The live cursor in global Cocoa points — what the crop
-                // helper needs to fetch the source pixels under the cursor.
-                let global = state.cursorGlobal
-                VStack(alignment: .leading, spacing: 6) {
-                    // The content canvas, clipped to a circle via mask.
-                    ContentCanvas(global: global,
-                                  zoom: tool.zoom,
-                                  showGrid: tool.showGrid,
-                                  viewport: loupeSize)
-                        .frame(width: loupeSize, height: loupeSize)
-                        .background(.black)
-                        .clipShape(Circle())
-                        .overlay(Circle().strokeBorder(.white.opacity(0.9), lineWidth: 2))
-                    info
-                }
-                .padding(8)
-                .glassCard(cornerRadius: 16)
-                .fixedSize()
-                .position(x: pt.x + 150, y: (h - pt.y) - 150)
-                .allowsHitTesting(false)
+        GeometryReader { proxy in
+            // Read the live cursor *in the body* so SwiftUI re-renders — and
+            // the loupe repositions — every time the 30 Hz poll updates
+            // `cursorGlobal`. Driving the position off the tool's `livePoints`
+            // getter (the old approach) mutated observable state during the
+            // view update, so the HUD didn't reliably track the cursor.
+            let global = state.cursorGlobal
+            let h = proxy.size.height
+            if let screen = state.activeScreen ?? CoordinateSpace.screen(at: global),
+               hostScreen == nil || hostScreen == screen {
+                // Screen-local, Y-up → SwiftUI Y-down. Place the loupe up and
+                // to the right of the cursor so it doesn't sit under it.
+                let local = CoordinateSpace.local(in: screen, from: global)
+                card(global: global)
+                    .position(x: local.x + 150, y: (h - local.y) - 150)
+                    .allowsHitTesting(false)
             }
         }
+        // Keep the color swatch / hex / rgba in sync as the cursor moves.
+        // Done here (an event handler) rather than in a getter so we never
+        // mutate tool state during the view update.
+        .onChange(of: state.cursorGlobal) { _, _ in
+            tool.refreshFromCursor()
+        }
+    }
+
+    private func card(global: CGPoint) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            // The content canvas, clipped to a circle via mask.
+            ContentCanvas(global: global,
+                          zoom: tool.zoom,
+                          showGrid: tool.showGrid,
+                          viewport: loupeSize)
+                .frame(width: loupeSize, height: loupeSize)
+                .background(.black)
+                .clipShape(Circle())
+                .overlay(Circle().strokeBorder(.white.opacity(0.9), lineWidth: 2))
+            info
+        }
+        .padding(8)
+        .glassCard(cornerRadius: 16)
+        .fixedSize()
     }
 
     private var info: some View {
@@ -50,15 +66,15 @@ struct MagnifierHUD: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(tool.colorHex)
                     .font(.caption.monospaced().weight(.semibold))
-                Text(String(format: "rgb %d, %d, %d", tool.rgba.r, tool.rgba.g, tool.rgba.b))
+                Text("rgb \(tool.rgba.r), \(tool.rgba.g), \(tool.rgba.b)")
                     .font(.system(size: 9).monospaced())
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 1) {
-                Text(String(format: "%.0f×", Double(tool.zoom)))
+                Text("\(tool.zoom, format: .number.precision(.fractionLength(0)))×")
                     .font(.caption.monospaced().weight(.semibold))
-                Text(String(format: "%.0f, %.0f", state.cursorGlobal.x, state.cursorGlobal.y))
+                Text("\(state.cursorGlobal.x, format: .number.precision(.fractionLength(0))), \(state.cursorGlobal.y, format: .number.precision(.fractionLength(0)))")
                     .font(.system(size: 9).monospaced())
                     .foregroundStyle(.secondary)
             }

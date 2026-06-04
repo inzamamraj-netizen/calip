@@ -25,22 +25,14 @@ struct EdgeRulersView: View {
     private let labelStep: CGFloat = 50
 
     var body: some View {
-        guard state.isMeasureMode, state.showEdgeRulers else {
-            return AnyView(EmptyView())
-        }
-        return AnyView(
+        if state.isMeasureMode, state.showEdgeRulers {
             Canvas { ctx, size in
                 let global = state.cursorGlobal
                 guard let screen = state.activeScreen ?? CoordinateSpace.screen(at: global) else { return }
                 let local = CoordinateSpace.local(in: screen, from: global)
                 let h = size.height
-                // Tool/screen coords are Y-up; Canvas is Y-down. Flip
-                // around the panel height (== the host screen's
-                // height). X is identity between the two systems.
                 let ptX = local.x
                 let ptY = h - local.y
-                // Per-panel cull: only render on the screen that
-                // contains the cursor.
                 guard ptX >= 0, ptX <= size.width,
                       ptY >= 0, ptY <= h else { return }
 
@@ -49,8 +41,6 @@ struct EdgeRulersView: View {
                 let labelColor = Color.white.opacity(0.90)
                 let labelBg = Color.black.opacity(0.55)
 
-                // Small cross at the cursor so the exact position is
-                // visible even on a dense ruler.
                 let cross = Path { p in
                     p.move(to: CGPoint(x: ptX - 5, y: ptY))
                     p.addLine(to: CGPoint(x: ptX + 5, y: ptY))
@@ -59,31 +49,21 @@ struct EdgeRulersView: View {
                 }
                 ctx.stroke(cross, with: .color(.white.opacity(0.9)), lineWidth: 1)
 
-                // Horizontal ruler line spanning the panel width.
                 let hLine = Path { p in
                     p.move(to: CGPoint(x: 0, y: ptY))
                     p.addLine(to: CGPoint(x: size.width, y: ptY))
                 }
                 ctx.stroke(hLine, with: .color(lineColor), lineWidth: 0.75)
 
-                // Vertical ruler line spanning the panel height.
                 let vLine = Path { p in
                     p.move(to: CGPoint(x: ptX, y: 0))
                     p.addLine(to: CGPoint(x: ptX, y: h))
                 }
                 ctx.stroke(vLine, with: .color(lineColor), lineWidth: 0.75)
 
-                // The screen's global origin. Labels show the
-                // **global** screen coordinate (what other tools
-                // report), so we offset by `screen.frame.origin` to
-                // translate from panel-local (0..size) to global.
                 let screenOriginX = screen.frame.origin.x
                 let screenOriginY = screen.frame.origin.y
 
-                // ----- Vertical ticks (on the horizontal ruler) -----
-                // Walk screen-local X (== canvas X) from 0 to
-                // size.width in `tickStep` increments. Major ticks
-                // (multiples of `labelStep`) get labels.
                 var tickPath = Path()
                 var x: CGFloat = 0
                 while x <= size.width + 0.5 {
@@ -106,10 +86,6 @@ struct EdgeRulersView: View {
                 }
                 ctx.stroke(tickPath, with: .color(tickColor), lineWidth: 0.5)
 
-                // ----- Horizontal ticks (on the vertical ruler) -----
-                // Walk screen-local Y (Y-up, in [0..h]) in
-                // `tickStep` increments. screenLocalY = h - drawY
-                // (Canvas Y-down → screen-local Y-up).
                 tickPath = Path()
                 var screenLocalY: CGFloat = 0
                 while screenLocalY <= h + 0.5 {
@@ -134,7 +110,9 @@ struct EdgeRulersView: View {
                 ctx.stroke(tickPath, with: .color(tickColor), lineWidth: 0.5)
             }
             .allowsHitTesting(false)
-        )
+        } else {
+            Color.clear
+        }
     }
 
     /// True if `x` is within 0.5 of a multiple of `step`. Used to

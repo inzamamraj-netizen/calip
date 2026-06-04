@@ -4,9 +4,9 @@ import ImageIO
 import UniformTypeIdentifiers
 
 /// Raster export. Captures the overlay (with all rendered geometry) into a
-/// PNG. The screen content itself is captured via `CGWindowListCreateImage`
-/// filtered to the overlay window.
+/// PNG. Uses `NSView`'s bitmap rendering to capture the panel contents.
 enum PNGExporter {
+    @MainActor
     static func exportOverlay(panel: OverlayPanel, to url: URL) throws {
         guard let cg = capture(panel: panel) else { throw ExportError.cannotCapture }
         let rep = NSBitmapImageRep(cgImage: cg)
@@ -14,15 +14,29 @@ enum PNGExporter {
         try data.write(to: url, options: .atomic)
     }
 
+    @MainActor
     static func capture(panel: OverlayPanel) -> CGImage? {
-        let region = panel.frame
-        guard let img = CGWindowListCreateImage(
-            region,
-            .optionOnScreenBelowWindow,
-            CGWindowID(panel.windowNumber),
-            [.bestResolution]
-        ) else { return nil }
-        return img
+        guard let contentView = panel.contentView else { return nil }
+        let size = contentView.bounds.size
+        guard size.width > 0, size.height > 0 else { return nil }
+        guard let layer = contentView.layer else { return nil }
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil,
+                                   pixelsWide: Int(size.width),
+                                   pixelsHigh: Int(size.height),
+                                   bitsPerSample: 8,
+                                   samplesPerPixel: 4,
+                                   hasAlpha: true,
+                                   isPlanar: false,
+                                   colorSpaceName: .deviceRGB,
+                                   bytesPerRow: 0,
+                                   bitsPerPixel: 0) else { return nil }
+        rep.size = size
+        let ctx = NSGraphicsContext(bitmapImageRep: rep)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = ctx
+        layer.render(in: ctx!.cgContext)
+        NSGraphicsContext.restoreGraphicsState()
+        return rep.cgImage
     }
 
     enum ExportError: Error, LocalizedError {

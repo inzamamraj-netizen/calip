@@ -22,7 +22,7 @@ struct Measurement: Identifiable, Hashable, Codable, Sendable {
     var points: [CGPoint]   // geometry-defining points (tool-specific)
     var extras: [String: Double]  // tool-specific extras (angle, rotation, etc.)
 
-    init(id: UUID = UUID(), kind: Kind, label: String = "", points: [CGPoint] = [], extras: [String: Double] = [:], createdAt: Date = Date()) {
+    init(id: UUID = UUID(), kind: Kind, label: String = "", points: [CGPoint] = [], extras: [String: Double] = [:], createdAt: Date = .now) {
         self.id = id
         self.kind = kind
         self.label = label

@@ -210,7 +210,7 @@ final class PillContentView: NSView {
         didSet { guard oldValue != isCollapsed else { return }; needsLayout = true }
     }
 
-    private var cursorTimer: Timer?
+    private var cursorTask: Task<Void, Never>?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -477,11 +477,13 @@ final class PillContentView: NSView {
     }
 
     private func startCursorTimer() {
-        cursorTimer?.invalidate()
-        cursorTimer = Timer.scheduledTimer(withTimeInterval: 1.0/15.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refresh() }
+        cursorTask?.cancel()
+        cursorTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                self?.refresh()
+                try? await Task.sleep(for: .milliseconds(66))
+            }
         }
-        if let t = cursorTimer { RunLoop.main.add(t, forMode: .common) }
     }
 
     private func refresh() {
@@ -589,9 +591,6 @@ final class PillContentView: NSView {
         if state.isMeasureMode && !MouseCapture.shared.isInstalled {
             PermissionManager.shared.openPrivacySettings(.accessibility)
         }
-    }
-
-    deinit {
     }
 }
 

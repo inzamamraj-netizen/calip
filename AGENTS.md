@@ -7,7 +7,7 @@ Repo: native macOS system-wide measurement overlay. Swift 6 strict concurrency, 
 - Use `scripts/build_and_run.sh`. Don't run `xcodebuild` directly.
 - Flags: `--release`, `--no-launch`, `--no-generate`. The script also strips the `com.apple.provenance` xattr that Xcode 26+ adds to compiled outputs and which breaks ad-hoc codesign. Skipping that step is the #1 reason a fresh build fails to launch with "is damaged" Gatekeeper errors.
 - One-shot xcodebuild fallback (for CI, no launch): see README §Verification. The post-build script in `project.yml` re-codesigns the bundle to keep the same fix in place for direct `xcodebuild` runs.
-- Requires macOS 14+, Xcode 26+, `xcodegen` (`brew install xcodegen`). No SwiftPM, no `Package.swift`, no `Makefile`.
+- Requires macOS 15+, Xcode 26+, `xcodegen` (`brew install xcodegen`). No SwiftPM, no `Package.swift`, no `Makefile`.
 
 ## Xcode project is generated
 
@@ -24,7 +24,7 @@ Repo: native macOS system-wide measurement overlay. Swift 6 strict concurrency, 
 ## Distribution signing
 
 - Default: ad-hoc sign (`CODE_SIGN_IDENTITY: "-"`), no `DEVELOPMENT_TEAM`, Hardened Runtime ON. Good for local dev.
-- For notarized distribution: `scripts/sign_and_notarize.sh <app> [keychain-profile]`. Default keychain profile is `precision-measure-pro-notarize`. Requires a Developer ID Application cert and a notarytool keychain profile set up on the machine.
+- For notarized distribution: `scripts/sign_and_notarize.sh <app> [keychain-profile]`. Default keychain profile is `calip-notarize`. Requires a Developer ID Application cert and a notarytool keychain profile set up on the machine.
 
 ## Architectural invariants
 
@@ -44,7 +44,7 @@ Repo: native macOS system-wide measurement overlay. Swift 6 strict concurrency, 
 
 ## Repo hygiene
 
-- `graphify-out/` is a generated knowledge-graph artifact from a prior `/graphify` run, **not** source. It is not in `.gitignore` currently — do not commit it.
+- `graphify-out/` is a generated knowledge-graph artifact from a prior `/graphify` run, **not** source. It is in `.gitignore` — do not commit it.
 - No formatter (no SwiftFormat, no swiftlint), no pre-commit, no CI workflow. Strict concurrency is the only enforced style rule.
 - `Info.plist` (`App/Info.plist`) is hand-maintained, not auto-generated. `GENERATE_INFOPLIST_FILE: NO` in `project.yml`. If you add a usage description string (e.g. a new `NS*UsageDescription` key), edit the plist directly.
 - Entitlements are in `App/Calip.entitlements`. Keep `app-sandbox` off.

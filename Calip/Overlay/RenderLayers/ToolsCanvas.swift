@@ -68,7 +68,7 @@ struct ToolsCanvas: View {
             ctx.stroke(path, with: stroke, lineWidth: 1.5)
             drawEndCaps(flipped, accent: accent, in: ctx)
             let len = hypot(points[1].x - points[0].x, points[1].y - points[0].y)
-            drawPill(String(format: "%.0f pt", len),
+            drawPill(Int(len).formatted() + " pt",
                      at: midpoint(flipped[0], flipped[1]),
                      accent: accent, in: ctx, size: size)
         case .rectangle:
@@ -78,9 +78,9 @@ struct ToolsCanvas: View {
             ctx.stroke(Path(r), with: stroke, lineWidth: 1.5)
             let w = abs(points[1].x - points[0].x)
             let h = abs(points[1].y - points[0].y)
-            drawPill(String(format: "%.0f", w),
+            drawPill(Int(w).formatted(),
                      at: CGPoint(x: r.midX, y: r.minY - 12), accent: accent, in: ctx, size: size)
-            drawPill(String(format: "%.0f", h),
+            drawPill(Int(h).formatted(),
                      at: CGPoint(x: r.minX - 16, y: r.midY), accent: accent, in: ctx, size: size)
         case .circle:
             guard flipped.count == 2 else { return }
@@ -94,7 +94,7 @@ struct ToolsCanvas: View {
                 let path = Path { p in p.move(to: flipped[0]); p.addLine(to: flipped[1]) }
                 ctx.stroke(path, with: stroke, lineWidth: 1.5)
                 let d = hypot(points[1].x - points[0].x, points[1].y - points[0].y)
-                drawPill(String(format: "%.0f pt", d), at: midpoint(flipped[0], flipped[1]),
+                drawPill(Int(d).formatted() + " pt", at: midpoint(flipped[0], flipped[1]),
                          accent: accent, in: ctx, size: size)
             }
         case .angle:
@@ -123,7 +123,7 @@ struct ToolsCanvas: View {
                 let path = Path { p in p.move(to: flipped[0]); p.addLine(to: flipped[1]) }
                 ctx.stroke(path, with: stroke, lineWidth: 1.5)
                 let d = hypot(points[1].x - points[0].x, points[1].y - points[0].y)
-                drawPill(String(format: "%.0f pt", d), at: midpoint(flipped[0], flipped[1]),
+                drawPill(Int(d).formatted() + " pt", at: midpoint(flipped[0], flipped[1]),
                          accent: accent, in: ctx, size: size)
             }
         case .smart:
@@ -155,9 +155,9 @@ struct ToolsCanvas: View {
 
         let w = abs(points[1].x - points[0].x)
         let h = abs(points[1].y - points[0].y)
-        drawPill(String(format: "%.0f", w), at: CGPoint(x: r.midX, y: r.minY - 12),
+        drawPill(Int(w).formatted(), at: CGPoint(x: r.midX, y: r.minY - 12),
                  accent: accent, in: ctx, size: size)
-        drawPill(String(format: "%.0f", h), at: CGPoint(x: r.minX - 16, y: r.midY),
+        drawPill(Int(h).formatted(), at: CGPoint(x: r.minX - 16, y: r.midY),
                  accent: accent, in: ctx, size: size)
 
         // Gap segments: pairs starting at index 2.
@@ -172,7 +172,7 @@ struct ToolsCanvas: View {
             // small ticks at each end
             tick(at: a, along: b, in: ctx, color: .orange)
             tick(at: b, along: a, in: ctx, color: .orange)
-            drawPill(String(format: "%.0f", dist), at: midpoint(a, b),
+            drawPill(Int(dist).formatted(), at: midpoint(a, b),
                      accent: .orange, in: ctx, size: size)
             i += 2
         }

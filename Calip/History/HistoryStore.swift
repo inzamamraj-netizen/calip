@@ -15,10 +15,9 @@ final class HistoryStore {
     var canRedo: Bool { !redoStack.isEmpty }
 
     private let storeURL: URL = {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("Calip", isDirectory: true)
+        let dir = URL.documentsDirectory.appending(path: "Calip", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("history.json")
+        return dir.appending(path: "history.json")
     }()
 
     private init() {

@@ -9,7 +9,7 @@ on:
 jobs:
   build:
     name: Build & Verify
-    runs-on: macos-14
+    runs-on: macos-latest
 
     steps:
       - name: Checkout Repository
@@ -17,9 +17,6 @@ jobs:
 
       - name: Install XcodeGen
         run: brew install xcodegen
-
-      - name: Select Xcode Version
-        run: sudo xcode-select -s /Applications/Xcode_16.app
 
       - name: Verify Xcode Version
         run: xcodebuild -version
